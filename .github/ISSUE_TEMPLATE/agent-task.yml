@@ -1,0 +1,63 @@
+
+name: AI Agent Task
+description: Submit a task for SUNSTATE AI STUDIO agents.
+title: "[AGENT TASK] "
+labels:
+  - task:autonomous
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Submit a development task for the SUNSTATE AI STUDIO agent team.
+
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+      description: What should the agents accomplish?
+      placeholder: Describe the desired result.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Preferred agent
+      options:
+        - Orchestrator
+        - Research
+        - Engineering
+        - Quality Assurance
+        - 3D Asset Specialist
+        - Let the Orchestrator decide
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - Low
+        - Medium
+        - High
+        - Critical
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How will we know the task is complete?
+      placeholder: List the expected results and tests.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: approval
+    attributes:
+      label: Approval
+      options:
+        - label: I understand that critical or destructive changes require human approval.
+          required: true
