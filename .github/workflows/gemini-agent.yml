@@ -16,8 +16,10 @@ permissions:
 jobs:
   gemini-agent:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+
     steps:
-      - name: Ask Gemini
+      - name: Start Gemini background task
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TASK: ${{ inputs.task }}
@@ -29,27 +31,80 @@ jobs:
             exit 1
           fi
 
-          jq -n \
-            --arg task "$TASK" \
-            '{
-              model: "gemini-3.8-flash",
-              store: false,
-              input: ("You are the SUNSTATE AI STUDIO research specialist. Analyze this game-development task. Give practical recommendations, technical risks, implementation steps and acceptance criteria. Do not claim to have modified any files or tested anything. Task: " + $task)
-            }' > request.json
+          jq -n --arg task "$TASK" '{
+            model: "gemini-3.8-flash",
+            background: true,
+            input: ("You are the SUNSTATE AI STUDIO research specialist. Analyze this game-development task. Give practical recommendations, technical risks, implementation steps and acceptance criteria. Do not claim to have modified files or tested anything. Task: " + $task)
+          }' > request.json
 
-          STATUS=$(curl -sS \
-            --max-time 120 \
-            -o response.json \
-            -w "%{http_code}" \
+          STATUS=$(curl -sS --max-time 30 \
+            -o response.json -w "%{http_code}" \
             -X POST \
             "https://generativelanguage.googleapis.com/v1beta/interactions" \
             -H "x-goog-api-key: $GEMINI_API_KEY" \
             -H "Content-Type: application/json" \
+            -H "Api-Revision: 2026-05-20" \
             --data-binary @request.json)
 
           if [ "$STATUS" != "200" ]; then
             echo "Gemini API returned HTTP $STATUS"
             jq -r '.error.message // "Unknown API error"' response.json
+            exit 1
+          fi
+
+          ID=$(jq -r '.id // empty' response.json)
+
+          if [ -z "$ID" ]; then
+            echo "ERROR: Gemini did not return an interaction ID."
+            cat response.json
+            exit 1
+          fi
+
+          echo "Gemini task started successfully."
+          echo "Interaction ID: $ID"
+          echo "$ID" > interaction_id.txt
+
+      - name: Wait for Gemini report
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set -euo pipefail
+
+          ID=$(cat interaction_id.txt)
+          COMPLETED=false
+
+          for attempt in $(seq 1 60); do
+            STATUS_CODE=$(curl -sS --max-time 30 \
+              -o result.json -w "%{http_code}" \
+              "https://generativelanguage.googleapis.com/v1beta/interactions/$ID" \
+              -H "x-goog-api-key: $GEMINI_API_KEY" \
+              -H "Api-Revision: 2026-05-20")
+
+            if [ "$STATUS_CODE" != "200" ]; then
+              echo "Error checking Gemini status: HTTP $STATUS_CODE"
+              cat result.json
+              exit 1
+            fi
+
+            STATE=$(jq -r '.status // "unknown"' result.json)
+            echo "Gemini status: $STATE (check $attempt/60)"
+
+            if [ "$STATE" = "completed" ]; then
+              COMPLETED=true
+              break
+            fi
+
+            if [ "$STATE" = "failed" ] || [ "$STATE" = "cancelled" ]; then
+              echo "Gemini task ended with status: $STATE"
+              jq '.errors // .' result.json
+              exit 1
+            fi
+
+            sleep 5
+          done
+
+          if [ "$COMPLETED" != "true" ]; then
+            echo "ERROR: Gemini did not finish within the polling window."
             exit 1
           fi
 
@@ -59,7 +114,7 @@ jobs:
              .content[]? |
              select(.type == "text") |
              .text] | join("\n")
-          ' response.json > gemini-report.md
+          ' result.json > gemini-report.md
 
           if [ ! -s gemini-report.md ]; then
             echo "ERROR: Gemini returned no text report."
