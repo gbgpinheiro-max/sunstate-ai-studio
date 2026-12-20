@@ -29,16 +29,16 @@ jobs:
             exit 1
           fi
 
-          echo "PROJECT ASSET INVENTORY"
-          echo "Total assets:"
-          jq '.pagination.total // (.result | length)' assets.json
+          echo "INVENTORY SUMMARY"
+          jq '{total: (.pagination.total // (.result | length)), assets: [.result[] | {id, name, type}]}' assets.json > inventory-summary.json
 
-          echo "ASSETS BY TYPE:"
-          jq -r '
-            [.result[] | .type]
-            | group_by(.)
-            | map("\(.[0]): \(length)")
-            | .[]
-          ' assets.json
+          cat inventory-summary.json
 
-          echo "INVENTORY COMPLETED"
+      - name: Save inventory files
+        uses: actions/upload-artifact@v4
+        with:
+          name: sunstate-playcanvas-inventory
+          path: |
+            assets.json
+            inventory-summary.json
+          retention-days: 14
