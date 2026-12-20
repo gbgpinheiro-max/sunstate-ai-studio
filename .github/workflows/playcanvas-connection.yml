@@ -1,0 +1,39 @@
+
+name: SUNSTATE - PlayCanvas Connection
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-connection:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Test PlayCanvas API
+        env:
+          PLAYCANVAS_API_TOKEN: ${{ secrets.PLAYCANVAS_API_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$PLAYCANVAS_API_TOKEN" ]; then
+            echo "ERROR: PlayCanvas token is missing."
+            exit 1
+          fi
+
+          STATUS=$(curl -sS \
+            -o response.json \
+            -w "%{http_code}" \
+            -H "Authorization: Bearer $PLAYCANVAS_API_TOKEN" \
+            "https://playcanvas.com/api/projects/1704286/scenes")
+
+          if [ "$STATUS" != "200" ]; then
+            echo "PlayCanvas API returned HTTP $STATUS"
+            exit 1
+          fi
+
+          echo "Connection successful!"
+          echo "Scenes found:"
+          jq -r '.result[] | "\(.id) - \(.name)"' response.json
