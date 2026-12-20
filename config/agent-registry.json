@@ -1,0 +1,31 @@
+{
+  "studio": "SUNSTATE AI STUDIO",
+  "version": "1.0",
+  "agents": {
+    "orchestrator": {
+      "name": "Orchestrator",
+      "role": "technical_director",
+      "status": "planned"
+    },
+    "research": {
+      "name": "Research Agent",
+      "role": "research_and_analysis",
+      "status": "planned"
+    },
+    "engineering": {
+      "name": "Engineering Agent",
+      "role": "software_development",
+      "status": "planned"
+    },
+    "quality_assurance": {
+      "name": "QA Agent",
+      "role": "testing_and_validation",
+      "status": "planned"
+    },
+    "asset_specialist": {
+      "name": "3D Asset Specialist",
+      "role": "3d_assets_and_environment",
+      "status": "planned"
+    }
+  }
+}
