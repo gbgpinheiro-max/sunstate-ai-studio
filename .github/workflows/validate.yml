@@ -1,3 +1,4 @@
+
 name: Validate SUNSTATE AI Studio
 
 on:
@@ -12,6 +13,7 @@ permissions:
 
 jobs:
   validate:
+    name: Validate repository
     runs-on: ubuntu-latest
 
     steps:
@@ -21,4 +23,44 @@ jobs:
       - name: Validate README
         run: |
           test -s README.md
-          echo "SUNSTATE AI STUDIO repository is valid."
+          echo "README.md is present and not empty."
+
+      - name: Validate JSON files
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          files = sorted(Path(".").rglob("*.json"))
+          files = [p for p in files if ".git" not in p.parts]
+
+          if not files:
+              print("No JSON files found.")
+          else:
+              for path in files:
+                  with path.open(encoding="utf-8") as file:
+                      json.load(file)
+                  print(f"Valid JSON: {path}")
+          PY
+
+      - name: Validate GitHub Actions workflows
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Install and run actionlint
+        run: |
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+
+      - name: Validate shell scripts
+        run: |
+          if find . -type f -name "*.sh" -not -path "./.git/*" -print -quit | grep -q .; then
+            sudo apt-get update
+            sudo apt-get install -y shellcheck
+            find . -type f -name "*.sh" -not -path "./.git/*" -print0 | xargs -0 -r shellcheck
+          else
+            echo "No standalone shell scripts found; skipping ShellCheck."
+          fi
+
+      - name: Validation summary
+        run: echo "SUNSTATE AI STUDIO validation completed successfully."
