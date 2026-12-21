@@ -183,6 +183,8 @@ jobs:
           COMPLETED=false
 
           for attempt in $(seq 1 60); do
+          echo "Polling attempt: $attempt/60"
+          
             CODE=$(curl -sS --max-time 30 \
               -o result.json -w "%{http_code}" \
               "https://generativelanguage.googleapis.com/v1beta/interactions/$ID" \
