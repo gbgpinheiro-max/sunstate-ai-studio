@@ -203,9 +203,10 @@ jobs:
             fi
 
             if [ "$STATE" = "failed" ] || [ "$STATE" = "cancelled" ]; then
-              echo "Gemini task failed."
-              exit 1
-            fi
+  echo "Gemini task failed. API response details:"
+  jq '{status, error, message, detail}' result.json
+  exit 1
+fi
 
             sleep 5
           done
