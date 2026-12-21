@@ -61,6 +61,12 @@ jobs:
           else
             echo "No standalone shell scripts found; skipping ShellCheck."
           fi
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
 
+      - name: Validate PlayCanvas scripts
+        run: node tools/validate-playcanvas.mjs
       - name: Validation summary
         run: echo "SUNSTATE AI STUDIO validation completed successfully."
