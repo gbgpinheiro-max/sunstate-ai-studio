@@ -192,8 +192,7 @@ jobs:
             if [ "$CODE" != "200" ]; then
               echo "Gemini status error: HTTP $CODE"
               exit 1
-            fi
-
+            
             STATE=$(jq -r '.status // "unknown"' result.json)
             echo "Gemini status: $STATE"
 
@@ -203,16 +202,17 @@ jobs:
             fi
 
             if [ "$STATE" = "failed" ] || [ "$STATE" = "cancelled" ]; then
-  echo "Gemini task failed. API response details:"
-  jq '{status, error, message, detail}' result.json
-  exit 1
-fi
+              echo "Gemini task failed. API response details:"
+              jq '{status, error, message, detail}' result.json
+              exit 1
+            fi
 
             sleep 5
           done
 
           if [ "$COMPLETED" != "true" ]; then
             echo "Gemini timed out."
+
             exit 1
           fi
 
